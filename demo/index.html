@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Choose which bike pickup follow-ups could free space for the next intake.">
+  <meta name="theme-color" content="#172421">
+  <title>RackRelay · Workshop pickup planner</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to pickup planner</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="./" aria-label="RackRelay home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Rack<span>Relay</span></a>
+      <a href="#guide">Planning guide</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="kicker">Pickup planner for independent bike workshops</p>
+          <h1>Make room for the next repair.</h1>
+          <p>Choose which ready bikes to follow up on before your next intake. See how pickups could free rack space, then export a list your team can review and act on.</p>
+        </div>
+        <div class="hero-bike" aria-hidden="true">
+          <div class="wheel wheel-back"></div><div class="wheel wheel-front"></div>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+    </section>
+
+    <div id="workspace" class="shell workspace">
+      <noscript><p class="empty-note">Enable JavaScript to analyze a ticket file and export a contact list.</p></noscript>
+      <aside class="inputs" aria-label="Planner inputs">
+        <section class="panel" aria-labelledby="data-title">
+          <h2 id="data-title">Ready tickets</h2>
+          <p>Load a rack snapshot with one row per bike ready for pickup. Use ticket IDs and bike types.</p>
+          <div class="source-actions">
+            <button type="button" class="button button-outline" id="sample">Load sample</button>
+            <label class="file-button"><span>Import CSV</span><input type="file" id="import-file" accept=".csv,text/csv" aria-label="Import ready tickets CSV"></label>
+          </div>
+          <button type="button" class="text-button" id="download-template">Download CSV template</button>
+          <p id="load-status" class="status" role="status"></p>
+        </section>
+        <section class="panel" aria-labelledby="shift-title">
+          <h2 id="shift-title">Shift setup</h2>
+          <p>Enter your rack space and booked drop-offs for the next intake window.</p>
+          <form id="plan-form" novalidate>
+            <div class="field-grid">
+              <div class="field">
+                <label for="capacity">Rack capacity</label>
+                <input id="capacity" type="number" min="1" step="1" value="24" aria-describedby="capacity-hint">
+                <span id="capacity-hint">Total rack slots</span>
+              </div>
+              <div class="field">
+                <label for="occupied">Other bikes</label>
+                <input id="occupied" type="number" min="0" step="1" value="7" aria-describedby="occupied-hint">
+                <span id="occupied-hint">Slots used outside the ready queue</span>
+              </div>
+              <div class="field">
+                <label for="incoming">Booked drop-offs</label>
+                <input id="incoming" type="number" min="0" step="1" value="8" aria-describedby="incoming-hint">
+                <span id="incoming-hint">One slot each</span>
+              </div>
+              <div class="field">
+                <label for="budget">Contact limit</label>
+                <input id="budget" type="number" min="0" step="1" value="4" aria-describedby="budget-hint">
+                <span id="budget-hint">Staff follow-ups this shift</span>
+              </div>
+            </div>
+            <label class="check-field" for="weekend"><input type="checkbox" id="weekend"><span>The intake cutoff falls on a weekend</span></label>
+            <details class="assumptions">
+              <summary>Scenario and costs</summary>
+              <p>Adjust the hypothetical reminder response and your shop’s contribution assumptions.</p>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="oddsMultiplier">Reminder odds multiplier</label>
+                  <input id="oddsMultiplier" type="number" min="1" step="any" value="1.9" aria-describedby="odds-hint">
+                  <span id="odds-hint">1 means no reminder effect</span>
+                </div>
+                <div class="field">
+                  <label for="margin">Contribution per drop-off</label>
+                  <input id="margin" type="number" min="0" step="any" value="48" aria-describedby="margin-hint">
+                  <span id="margin-hint">SGD per repair accepted</span>
+                </div>
+                <div class="field">
+                  <label for="contactCost">Cost per follow-up</label>
+                  <input id="contactCost" type="number" min="0" step="any" value="1.5" aria-describedby="cost-hint">
+                  <span id="cost-hint">SGD in staff time and messaging</span>
+                </div>
+              </div>
+            </details>
+            <p id="form-error" class="error" role="alert"></p>
+            <button type="submit" class="button button-primary run-button">Build pickup plan</button>
+          </form>
+        </section>
+      </aside>
+      <div class="outputs">
+        <section class="panel" aria-labelledby="forecast-title">
+          <div class="panel-heading">
+            <div><h2 id="forecast-title">Intake outlook</h2><p>Forecasts and scenarios for the next intake cutoff.</p></div>
+            <span class="context-tag">Model estimate</span>
+          </div>
+          <div id="metrics" class="metric-grid"><p class="empty-note">Load tickets and build a plan to see expected rack pressure.</p></div>
+          <div id="sensitivity" class="sensitivity"></div>
+        </section>
+        <section class="panel" aria-labelledby="queue-title">
+          <div class="panel-heading queue-heading">
+            <div><h2 id="queue-title">Review follow-ups</h2><p>Check the suggested tickets against your latest shop notes before exporting.</p></div>
+            <button type="button" class="button button-dark" id="export" disabled>Export contact list</button>
+          </div>
+          <div id="queue" class="queue" role="region" aria-label="Pickup follow-up queue"><p class="empty-note">Your review list will appear here.</p></div>
+          <p id="queue-status" class="status" role="status"></p>
+        </section>
+      </div>
+    </div>
+    <section id="guide" class="guide-section" aria-labelledby="guide-title">
+      <div class="shell guide-inner">
+        <h2 id="guide-title">Planning guide</h2>
+        <div class="guide-grid">
+          <div><h3>Take a rack snapshot</h3><p>Count rack positions, including oversized bikes that take up two. Count bikes still being worked on under Other bikes. Keep customer details in your shop system.</p></div>
+          <div><h3>Review the contact queue</h3><p>The model estimates who may collect before intake. The planning scenario applies your assumed reminder response, contact limit and outreach cost.</p></div>
+          <div><h3>Act in your shop system</h3><p>Check consent and recent contact, then use your existing call or messaging workflow. Sample tickets and model training are synthetic.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="shell footer-inner"><span>RackRelay · Workshop pickup planner</span><a href="https://github.com/capmeowstr/veryuniqueproj">Project on GitHub</a></div></footer>
+</body>
+</html>

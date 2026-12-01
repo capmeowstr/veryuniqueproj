@@ -1,0 +1,82 @@
+# RackRelay
+
+**Make room for the next repair.** RackRelay helps a small bike workshop decide which ready-to-collect tickets to follow up on before booked drop-offs arrive. It turns a rack snapshot into a staff-reviewed contact list and shows which assumptions drive the recommendation.
+
+[Run locally](#offline-quickstart) · [Walk through a shift](docs/walkthrough.md) · [Evaluation](docs/evaluation.md) · [Why this project](docs/decision.md)
+
+## A morning at the repair shop
+
+A single-location shop has a 24-slot rack. Thirteen finished bikes occupy 16 slots, work in progress occupies another 7, and eight drop-offs are booked. The service lead has time for four follow-ups.
+
+1. **Load sample** to see the rack snapshot and forecast. Import your own CSV and choose **Build pickup plan** to use your inputs.
+2. The demo suggests tickets **RR-624, RR-636, RR-643 and RR-633**. Expected blocked drop-offs move from **2.58 to 1.90** and the chance of any blocked drop-off moves from **84.1% to 70.6%** under the sample reminder assumption. Estimated net contribution is **S$26.37**. If follow-ups change nobody’s pickup time, the same four calls cost **S$6.00**.
+3. Uncheck **RR-624** to test a shorter outreach list. Expected blocked drop-offs update to **2.09**. **Export contact list** writes the other three ticket IDs and a suggested action. Staff use their existing system to check and contact customers.
+
+These are calculations from a fictional shift and a synthetic-data model. Greenwich Cycle Workshop says uncollected bikes can force it to turn away work. Unspokin in Singapore also flags limited storage during busy periods. [Greenwich Cycle Workshop](https://www.greenwichcycleworkshop.co.uk/workshop-tc.html) · [Unspokin](https://unspokin.com/pages/store-policy)
+
+## Offline quickstart
+
+Clone or download the repository first. From the repository root, run:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [http://127.0.0.1:8000/demo/](http://127.0.0.1:8000/demo/). The demo needs no account, package install or API key. CSV processing, calculations and export run in the browser. Use opaque ticket IDs and generic bike labels.
+
+### Your rack snapshot
+
+Download the template in the app or use this schema:
+
+| Field | Meaning |
+| --- | --- |
+| `ticket` | Unique shop ID. Start with a letter or number. Use up to 32 letters, numbers, dots, underscores or hyphens. |
+| `bike` | Short descriptive label, such as Blue hybrid |
+| `ready_days` | Whole days since the first ready notice |
+| `days_since_contact` | Whole days since the latest additional follow-up. Leave blank if there has been none. |
+| `promised` | `yes` if collection is already agreed before the cutoff, otherwise `no` |
+| `contact_ok` | `yes` only if staff may reach out this shift. Use `no` for opt-outs, holds or a collection arrangement after the cutoff. |
+| `slots` | `1` for standard or `2` for oversized |
+
+Include one row per bike ready for collection. Use one shared intake cutoff for the shift and count other occupied slots separately. A bike ready today or followed up in the preceding two days is excluded from the recommended contact queue.
+
+## How the decision works
+
+```mermaid
+flowchart TD
+    A["Ready-bike CSV and shift inputs"] --> B["Validate snapshot and eligibility"]
+    B --> C["Forecast natural pickup per ticket"]
+    C --> D["Calculate rack risk with and without reminders"]
+    D --> E["Build queue under cost and staff limits"]
+    E --> F["Staff review and export"]
+```
+
+- **Forecast.** A regularized logistic model estimates pickup by cutoff with no new follow-up on the modeled shift. It uses ready age, follow-up recency, a pickup promise, weekend and rack footprint. Consent never enters the pickup forecast.
+- **Decision.** The operator supplies a hypothetical reminder odds multiplier. An exact discrete convolution calculates the distribution of freed rack slots under independent pickups. RackRelay greedily adds an eligible ticket when its marginal expected avoided blockages multiplied by contribution per accepted repair exceed the cost per follow-up. The policy recalculates the queue one choice at a time.
+- **Review.** Removing a suggestion recomputes risk, expected net contribution and the sensitivity scenarios for the retained tickets. The CSV is a worklist. Staff check the latest job and consent information before acting.
+
+## Measured on synthetic data
+
+| Later synthetic forecast holdout | Historical-rate baseline | RackRelay |
+| --- | ---: | ---: |
+| Brier score ↓ | 0.2345 | **0.1847** |
+| Log loss ↓ | 0.6618 | **0.5516** |
+
+The holdout has 1,063 tickets with cutoffs from 29 June to 27 August 2024. The evaluator also compares the queue with oldest-first and zero outreach on separately seeded simulated shifts. [Data generation, splits, policy results and stress cases](docs/evaluation.md)
+
+With Node.js 22 or later:
+
+```sh
+node --test
+node scripts/evaluate.mjs
+node scripts/evaluate.mjs --write-model
+git diff --exit-code -- demo/model-data.mjs
+```
+
+## Limits and interview discussion
+
+RackRelay uses original, seeded synthetic bike and shift records. No customer data or measured reminder effects are used. The assumed odds multiplier is the biggest business uncertainty. The capacity model treats rack slots as interchangeable and holds work-in-progress occupancy fixed. Shops with specific oversized bays, pickups clustered by weather or time of day, staggered arrivals, or bookings that can be deferred may see different outcomes. Greedy marginal selection has no general guarantee of finding the best value across all possible queues under richer operational constraints.
+
+**Portfolio discussion for Joash.** Explain why predicting a natural pickup and estimating reminder impact are different problems. Then walk from a calibrated probability to an action by deriving expected blocked bookings from the rack distribution. A pilot could randomize permitted follow-ups, measure timely pickups and blocked or deferred drop-offs, and replace the assumed multiplier with measured effects.
+
+[Research and selection memo](docs/decision.md) · [Synthetic evaluation](docs/evaluation.md)
