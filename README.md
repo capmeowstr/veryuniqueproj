@@ -38,7 +38,7 @@ Download the template in the app or use this schema:
 | `contact_ok` | `yes` only if staff may reach out this shift. Use `no` for opt-outs, holds or a collection arrangement after the cutoff. |
 | `slots` | `1` for standard or `2` for oversized |
 
-Include one row per bike ready for collection. Use one shared intake cutoff for the shift and count other occupied slots separately. A bike ready today or followed up in the preceding two days is excluded from the recommended contact queue.
+Include one row per bike ready for collection. Use one shared intake cutoff for the shift and count other occupied slots separately. A bike ready today or followed up less than two days ago is excluded from the recommended contact queue.
 
 ## How the decision works
 
@@ -62,7 +62,7 @@ flowchart TD
 | Brier score ↓ | 0.2345 | **0.1847** |
 | Log loss ↓ | 0.6618 | **0.5516** |
 
-The holdout has 1,063 tickets with cutoffs from 29 June to 27 August 2024. The evaluator also compares the queue with oldest-first and zero outreach on separately seeded simulated shifts. [Data generation, splits, policy results and stress cases](docs/evaluation.md)
+The holdout has 1,063 tickets with cutoffs from 29 June to 27 August 2024. Across 600 standard simulated shifts, RackRelay averaged **S$7.57** more net contribution than oldest-first and **S$4.48** more than zero outreach. Its no-outreach comparison fell to **−S$0.87** with lower pickup and tighter racks, and **−S$4.07** when reminders had no effect. Each of those scenarios used another 600 simulated shifts. In the standard scenario, oldest-first had a slightly lower chance of any blockage. [Data generation, splits, policy results and stress cases](docs/evaluation.md)
 
 With Node.js 22 or later:
 
@@ -72,6 +72,8 @@ node scripts/evaluate.mjs
 node scripts/evaluate.mjs --write-model
 git diff --exit-code -- demo/model-data.mjs
 ```
+
+GitHub Actions runs the Node suite, regenerates the model, and exercises contact-list review, CSV download and mobile CSV import in Chromium. [Verification runs](https://github.com/capmeowstr/veryuniqueproj/actions/workflows/verify.yml)
 
 ## Limits and interview discussion
 
