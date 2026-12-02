@@ -2,7 +2,7 @@
 
 **Make room for the next repair.** RackRelay helps a small bike workshop decide which ready-to-collect tickets to follow up on before booked drop-offs arrive. It turns a rack snapshot into a staff-reviewed contact list and shows which assumptions drive the recommendation.
 
-[Run locally](#offline-quickstart) · [Walk through a shift](docs/walkthrough.md) · [Evaluation](docs/evaluation.md) · [Why this project](docs/decision.md)
+[Run the demo](#offline-quickstart) · [Walk through a shift](docs/walkthrough.md) · [Evaluation](docs/evaluation.md) · [Why this project](docs/decision.md)
 
 ## A morning at the repair shop
 
@@ -14,15 +14,17 @@ A single-location shop has a 24-slot rack. Thirteen finished bikes occupy 16 slo
 
 These are calculations from a fictional shift and a synthetic-data model. Greenwich Cycle Workshop says uncollected bikes can force it to turn away work. Unspokin in Singapore also flags limited storage during busy periods. [Greenwich Cycle Workshop](https://www.greenwichcycleworkshop.co.uk/workshop-tc.html) · [Unspokin](https://unspokin.com/pages/store-policy)
 
+[![RackRelay sample shift showing the intake forecast, reminder assumptions, and four suggested tickets](docs/workshop-demo.webp)](docs/walkthrough.md)
+
 ## Offline quickstart
 
-Clone or download the repository first. From the repository root, run:
+Clone the repository or [download and extract the source ZIP](https://github.com/capmeowstr/veryuniqueproj/archive/refs/heads/main.zip). From the repository folder, start a local server with Python 3.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [http://127.0.0.1:8000/demo/](http://127.0.0.1:8000/demo/). The demo needs no account, package install or API key. CSV processing, calculations and export run in the browser. Use opaque ticket IDs and generic bike labels.
+On Windows, use `py -m http.server 8000 --bind 127.0.0.1` if the Python launcher is installed. Open [http://127.0.0.1:8000/demo/](http://127.0.0.1:8000/demo/) and select **Load sample**. CSV processing, calculations and export run in the browser. Use opaque ticket IDs and generic bike labels.
 
 ### Your rack snapshot
 
@@ -79,6 +81,6 @@ GitHub Actions runs the Node suite, regenerates the model, and exercises contact
 
 RackRelay uses original, seeded synthetic bike and shift records. No customer data or measured reminder effects are used. The assumed odds multiplier is the biggest business uncertainty. The capacity model treats rack slots as interchangeable and holds work-in-progress occupancy fixed. Shops with specific oversized bays, pickups clustered by weather or time of day, staggered arrivals, or bookings that can be deferred may see different outcomes. Greedy marginal selection has no general guarantee of finding the best value across all possible queues under richer operational constraints.
 
-**Portfolio discussion for Joash.** Explain why predicting a natural pickup and estimating reminder impact are different problems. Then walk from a calibrated probability to an action by deriving expected blocked bookings from the rack distribution. A pilot could randomize permitted follow-ups, measure timely pickups and blocked or deferred drop-offs, and replace the assumed multiplier with measured effects.
+A shop pilot could randomize permitted follow-ups and record pickups before the cutoff, blocked or deferred drop-offs, and staff time. Pickup outcomes from the comparison group would let the shop check the natural pickup forecast. The difference between groups could inform a measured reminder effect.
 
 [Research and selection memo](docs/decision.md) · [Synthetic evaluation](docs/evaluation.md)
